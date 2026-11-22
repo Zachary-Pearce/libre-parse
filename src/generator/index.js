@@ -199,6 +199,42 @@ const tokenRegex = {
     35: {matcher: /\"{1}/, action: null}
 };
 
+/**
+ * Import a grammar from a json file
+ * 
+ * @param {String} source
+ * @returns {Object.<number, Object.<number, Array<number>>>} parseTable
+ * @returns {Number} startSymbol
+ * @returns {Object.<number, RegExp>} tokenRegex
+ */
+function importGrammar(source) {
+    const grammar = JSON.parse(source);
+
+    return [grammar["parseTable"], grammar["startSymbol"], grammar["tokenRegex"]];
+}
+
+/**
+ * Package the generated grammar into an object.
+ * 
+ * @param {Object.<number, Object.<number, Array<number>>>} parseTable
+ * @param {Number} startSymbol
+ * @param {Object.<number, RegExp>} tokenRegex
+ * @returns {Object.<string, any>} The packaged grammar
+ */
+function packageGrammar(parseTable, startSymbol, tokenRegex) {
+    const jsonStructure = {};
+    jsonStructure["parseTable"] = parseTable;
+    jsonStructure["startSymbol"] = startSymbol;
+
+    const entry = {};
+    for (const [id, regex] of Object.entries(tokenRegex)) {
+        entry[id] = regex.source;
+    }
+    jsonStructure["tokenRegex"] = entry;
+    
+    return jsonStructure;
+}
+
 const source = fs.readFileSync('/home/zach/Documents/libre-parse/examples/test.ebnf', 'utf8');
 const lexer = new Lexer(tokenRegex);
 
@@ -211,4 +247,12 @@ logTime("Parsing Complete", () => parser.parse());
 const parseTree = parser.getAST();
 const gen = new Generator(parseTree, source);
 
-logTime("Generation Complete", () => gen.compile());
+const [regex, table, start] = logTime("Generation Complete", () => gen.compile());
+
+const json = JSON.stringify(packageGrammar(table, start, regex));
+fs.writeFile('output.json', json, (err) => {
+    if (err) {
+        console.err(err);
+        return;
+    }
+});
