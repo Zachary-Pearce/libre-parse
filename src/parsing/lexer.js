@@ -1,14 +1,23 @@
 import Token, { emptyToken } from "./token.js";
+import TokenPattern from "./tokenPattern.js";
 import { logTime } from "../utils/debug.js";
+import Transition from "./transition.js";
 
 export class Lexer {
     /**
      * A token lexer.
      * 
-     * @param {Object.<number, RegExp>} grammarRules - A Dict of grammar rules, containing a matcher and an optional action
+     * @param {Object.<number, TokenPattern>} tokenisers - A Dict of tokenisers using token patterns to recognise tokens.
+     * @param {Object.<number, Transition>} transitionTables - Transition tables by state.
+     * @param {Number?} startMode - The starting mode of the lexer, defaults to Lexer.MODES.DEFAULT.
      */
-    constructor(grammarRules) {
-        this.grammarRules = grammarRules;
+    constructor(tokenisers, transitionTables, startMode = Lexer.MODES.DEFAULT) {
+        this.tokenisers = tokenisers;
+        this.transitionTables = transitionTables;
+        
+        this.ctx = Token.EMPTY;
+        this.mode = startMode;
+        this.stack = [];
         this.cursor = 0;
     }
 
@@ -33,16 +42,21 @@ export class Lexer {
             return new Token("$", Token.EOF, this.cursor, this.cursor);
         }
 
-        for (const type in this.grammarRules) {
-            let regex = new RegExp(this.grammarRules[type].matcher.source, "yi");
+        const tokeniser = this.tokenisers[this.mode];
+        const transitionTable = this.transitionTables[this.mode];
+        for (const [type, pattern] of Object.entries(tokeniser)) {
+            let regex = new RegExp(pattern.source, "yi");
             regex.lastIndex = this.cursor;
 
-            let action = this.grammarRules[type].action;
+            let action = pattern.action;
             const match = regex.exec(source);
             if (match) {
                 const tokenText = match[0];
                 const start = this.cursor;
                 const end = start + tokenText.length;
+
+                const newState = transitionTable.getNewState(Number(type), this.ctx);
+                if (newState) { this._transition(newState, Number(type)); }
 
                 this.cursor = end;
                 return action == Lexer.SKIP ? emptyToken : new Token(
@@ -63,7 +77,7 @@ export class Lexer {
      */
     recover(snip) {
         let start = this.cursor;
-        const matcherSource = Object.values(this.grammarRules).map((r) => r.matcher.source).join("|");
+        const matcherSource = Object.values(this.tokenisers[this.mode]).map((r) => r.source).join("|");
         const masterRegex = new RegExp(matcherSource, "gi");
 
         const match = masterRegex.exec(snip);
@@ -89,7 +103,52 @@ export class Lexer {
 
         return tokens;
     }
+
+    /**
+     * Transition to a new lexer state.
+     * 
+     * @param {Number} newState - The state to transition to.
+     * @param {Number} token_t - The token type triggering the transition.
+     */
+    _transition(newState, token_t) {
+        if (newState === -1 || newState === -2) {
+            //if we are leaving a state...
+            this.mode = this.stack.pop();
+        } else {
+            //if we are entering a state...
+            this.ctx = token_t;
+            this.stack.push(this.mode);
+            this.mode = newState;
+        }
+    }
 }
+
+/**
+ * @type {Number} Lexer Modes
+ */
+Lexer.MODES = {
+    /**
+     * USER0 is a user-defined lexer mode.
+     */
+    USER0: 0,
+
+    /**
+     * USER1 is a user-defined lexer mode.
+     */
+    USER1: 1,
+
+    /**
+     * DEFAULT is the default lexer mode.
+     */
+    DEFAULT: 2,
+
+    /**
+     * STRING is the lexer mode entered when a string marker is tokenised.
+     * 
+     * This is intended for use when tokenising strings that may include reserved characters or spaces.
+     */
+    STRING: 3
+};
 
 /**
  * @type {Number} Token Actions
