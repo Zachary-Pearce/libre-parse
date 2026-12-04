@@ -1,6 +1,8 @@
 import Generator from "../src/generator/generator.js";
 import Parser from '../src/parsing/parser.js';
 import { Lexer } from '../src/parsing/lexer.js';
+import TokenPattern from '../src/parsing/tokenPattern.js';
+import Transition from '../src/parsing/transition.js';
 import { logTime } from '../src/utils/debug.js';
 import * as fs from 'fs';
 import * as assert from 'assert';
@@ -176,27 +178,56 @@ const parseTable = {
 };
 
 const tokenRegex = {
-    15: {matcher: /\s+/, action: Lexer.SKIP},
-    16: {matcher: /[;.]/, action: null},
-    17: {matcher: /[A-Za-z]/, action: null},
-    18: {matcher: /[0-9]/, action: null},
-    19: {matcher: /[<> \n\t\r\f\b]/, action: null},
-    20: {matcher: /\_{1}/, action: null},
-    21: {matcher: /\({1}/, action: null},
-    22: {matcher: /\){1}/, action: null},
-    23: {matcher: /\[{1}/, action: null},
-    24: {matcher: /\]{1}/, action: null},
-    25: {matcher: /\{{1}/, action: null},
-    26: {matcher: /\}{1}/, action: null},
-    27: {matcher: /\?{1}/, action: null},
-    28: {matcher: /\*{1}/, action: null},
-    29: {matcher: /\+{1}/, action: null},
-    30: {matcher: /\-{1}/, action: null},
-    31: {matcher: /\|{1}/, action: null},
-    32: {matcher: /\,{1}/, action: null},
-    33: {matcher: /\={1}/, action: null},
-    34: {matcher: /\'{1}/, action: null},
-    35: {matcher: /\"{1}/, action: null}
+    2: {
+        15: new TokenPattern(/\s+/, Lexer.SKIP),
+        16: new TokenPattern(/[;.]/),
+        17: new TokenPattern(/[A-Za-z]/),
+        18: new TokenPattern(/[0-9]/),
+        19: new TokenPattern(/[<> \n\t\r\f\b]/),
+        20: new TokenPattern(/\_{1}/),
+        21: new TokenPattern(/\({1}/),
+        22: new TokenPattern(/\){1}/),
+        23: new TokenPattern(/\[{1}/),
+        24: new TokenPattern(/\]{1}/),
+        25: new TokenPattern(/\{{1}/),
+        26: new TokenPattern(/\}{1}/),
+        27: new TokenPattern(/\?{1}/),
+        28: new TokenPattern(/\*{1}/),
+        29: new TokenPattern(/\+{1}/),
+        30: new TokenPattern(/\-{1}/),
+        31: new TokenPattern(/\|{1}/),
+        32: new TokenPattern(/\,{1}/),
+        33: new TokenPattern(/\={1}/),
+        34: new TokenPattern(/\'{1}/),
+        35: new TokenPattern(/\"{1}/)
+    },
+    3: {
+        16: new TokenPattern(/[;.]/),
+        17: new TokenPattern(/[A-Za-z]/),
+        18: new TokenPattern(/[0-9]/),
+        19: new TokenPattern(/[<> \n\t\r\f\b]/),
+        20: new TokenPattern(/\_{1}/),
+        21: new TokenPattern(/\({1}/),
+        22: new TokenPattern(/\){1}/),
+        23: new TokenPattern(/\[{1}/),
+        24: new TokenPattern(/\]{1}/),
+        25: new TokenPattern(/\{{1}/),
+        26: new TokenPattern(/\}{1}/),
+        27: new TokenPattern(/\?{1}/),
+        28: new TokenPattern(/\*{1}/),
+        29: new TokenPattern(/\+{1}/),
+        30: new TokenPattern(/\-{1}/),
+        31: new TokenPattern(/\|{1}/),
+        32: new TokenPattern(/\,{1}/),
+        33: new TokenPattern(/\={1}/),
+        34: new TokenPattern(/\'{1}/),
+        35: new TokenPattern(/\"{1}/)
+    }
+};
+
+const transitionTable = {
+    2: new Transition({34: Lexer.MODES.STRING, 35: Lexer.MODES.STRING}),
+    3: new Transition({34: Transition.RETURN_SAME, 35: Transition.RETURN_SAME})
 };
 
 const expectedParseTable = {
@@ -223,7 +254,7 @@ const expectedStartSymbol = 2;
 console.log("\x1b[44mINFO\x1b[0m Simple Parser - Mathematics, /examples/math.ebnf");
 
 const source = fs.readFileSync('../examples/math.ebnf', 'utf8');
-const lexer = new Lexer(tokenRegex);
+const lexer = new Lexer(tokenRegex, transitionTable);
 const tokens = lexer.tokeniseAll(source);
 
 const startSymbol = 1;
