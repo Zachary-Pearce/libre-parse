@@ -80,7 +80,7 @@ export class Lexer {
     recover(snip) {
         let start = this.cursor;
         const matcherSource = Object.values(this.tokenisers[this.mode]).map((r) => r.source).join("|");
-        const masterRegex = new RegExp(matcherSource, "gi");
+        const masterRegex = new RegExp(matcherSource, "g");
 
         const match = masterRegex.exec(snip);
         const end = match ? match.index : snip.length;
