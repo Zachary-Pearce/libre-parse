@@ -45,7 +45,7 @@ export class Lexer {
         const tokeniser = this.tokenisers[this.mode];
         const transitionTable = this.transitionTables[this.mode] || null;
         for (const [type, pattern] of Object.entries(tokeniser)) {
-            let regex = new RegExp(pattern.source, "yi");
+            let regex = new RegExp(pattern.source, "y");
             regex.lastIndex = this.cursor;
 
             let action = pattern.action;
