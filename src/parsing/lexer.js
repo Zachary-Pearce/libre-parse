@@ -8,10 +8,10 @@ export class Lexer {
      * A token lexer.
      * 
      * @param {Object.<number, TokenPattern>} tokenisers - A Dict of tokenisers using token patterns to recognise tokens.
-     * @param {Object.<number, Transition>} transitionTables - Transition tables by state.
+     * @param {Object.<number, Transition>?} transitionTables - Transition tables by state.
      * @param {Number?} startMode - The starting mode of the lexer, defaults to Lexer.MODES.DEFAULT.
      */
-    constructor(tokenisers, transitionTables, startMode = Lexer.MODES.DEFAULT) {
+    constructor(tokenisers, transitionTables = {}, startMode = Lexer.MODES.DEFAULT) {
         this.tokenisers = tokenisers;
         this.transitionTables = transitionTables;
         
@@ -43,7 +43,7 @@ export class Lexer {
         }
 
         const tokeniser = this.tokenisers[this.mode];
-        const transitionTable = this.transitionTables[this.mode];
+        const transitionTable = this.transitionTables[this.mode] || null;
         for (const [type, pattern] of Object.entries(tokeniser)) {
             let regex = new RegExp(pattern.source, "yi");
             regex.lastIndex = this.cursor;
@@ -55,8 +55,10 @@ export class Lexer {
                 const start = this.cursor;
                 const end = start + tokenText.length;
 
-                const newState = transitionTable.getNewState(Number(type), this.ctx);
-                if (newState) { this._transition(newState, Number(type)); }
+                if (transitionTable) {
+                    const newState = transitionTable.getNewState(Number(type), this.ctx);
+                    if (newState) { this._transition(newState, Number(type)); }
+                }
 
                 this.cursor = end;
                 return action == Lexer.SKIP ? emptyToken : new Token(
